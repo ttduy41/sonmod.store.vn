@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHOP MENU THẬP CẨM ADR&PC | hoangvinh.store</title>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --primary: #00f2ff; --accent: #ff0055; --bg: #0d1117; --card: #161b22; --text: #c9d1d9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; box-sizing: border-box; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px; transition: 0.3s; }
+        .btn-main { background: var(--primary); color: #000; }
+        .btn-google { background: white; color: #000; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        #auth-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 10000; }
+        .auth-box { background: var(--card); padding: 30px; border-radius: 15px; width: 90%; max-width: 400px; border: 1px solid #30363d; }
+        .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #333; }
+        .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: #8b949e; }
+        .tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); font-weight: bold; }
+        .step { display: none; } .step.active { display: block; }
+        header { background: var(--card); padding: 15px 5%; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 100; }
+        .balance-tag { background: #238636; padding: 6px 15px; border-radius: 20px; font-weight: bold; color: white; }
+        .container { max-width: 1100px; margin: auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid #30363d; position: relative; }
+        .stock { position: absolute; top: 15px; right: 15px; font-size: 11px; color: var(--primary); border: 1px solid var(--primary); padding: 2px 6px; border-radius: 4px; }
+        .time-select { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; }
+        .t-btn { flex: 1; min-width: 60px; padding: 8px; font-size: 10px; background: #0d1117; color: white; border: 1px solid #30363d; border-radius: 5px; cursor: pointer; }
+        .t-btn.active { background: var(--primary); color: #000; font-weight: bold; }
+        #admin-panel { display: none; background: #1c0a0a; border: 2px dashed var(--accent); padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-overlay">
+        <div class="auth-box">
+            <h2 style="text-align:center; color: var(--primary);">vinhmodlag.store</h2>
+            <div class="auth-tabs">
+                <div class="tab active" id="tab-login" onclick="setAuth('login')">Đăng Nhập</div>
+                <div class="tab" id="tab-reg" onclick="setAuth('reg')">Đăng Ký</div>
+            </div>
+
+            <div id="form-login" class="step active">
+                <input type="text" id="l-user" placeholder="Email hoặc SĐT">
+                <input type="password" id="l-pass" placeholder="Mật khẩu">
+                <button class="btn btn-main" onclick="doLogin()">VÀO CỬA HÀNG</button>
+            </div>
+
+            <div id="form-reg" class="step">
+                <div id="reg-s1" class="step active">
+                    <p style="font-size: 11px;">BƯỚC 1: NHẬP GMAIL HOẶC SĐT</p>
+                    <input type="text" id="r-id" placeholder="Gmail hoặc Số điện thoại">
+                    <button class="btn btn-main" onclick="goReg(2)">TIẾP THEO</button>
+                </div>
+                <div id="reg-s2" class="step">
+                    <p style="font-size: 11px;">BƯỚC 2: MẬT KHẨU</p>
+                    <input type="password" id="r-p1" placeholder="Nhập mật khẩu">
+                    <input type="password" id="r-p2" placeholder="Xác nhận mật khẩu">
+                    <button class="btn btn-main" onclick="doRegister()">HOÀN TẤT ĐĂNG KÝ</button>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin: 15px 0; font-size: 12px;">HOẶC</div>
+            <button class="btn btn-google" onclick="doGoogle()">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18"> Chọn tài khoản Google
+            </button>
+        </div>
+    </div>
+
+    <div id="main-shop" style="display: none;">
+        <header>
+            <h3 style="margin:0; color:var(--primary)">MENU THẬP CẨM</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <div class="balance-tag"><span id="u-bal">0</span>đ</div>
+                <button onclick="logout()" style="background:none; border:none; color:var(--accent); cursor:pointer;">THOÁT</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <div id="admin-panel">
+                <h3 style="color: var(--accent); margin:0 0 10px 0;">ADMIN: HOÀNG VINH</h3>
+                <div id="admin-inputs"></div>
+            </div>
+
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="color: #238636; margin-top:0;">💳 NẠP THẺ CÀO</h3>
+                <select id="c-type"><option>VIETTEL</option><option>MOBIFONE</option></select>
+                <input type="text" id="c-pin" placeholder="Mã thẻ (Chỉ dùng 1 lần)">
+                <button class="btn btn-main" onclick="naptien()">NẠP NGAY</button>
+            </div>
+            <div class="grid" id="product-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        // CẤU HÌNH TỰ ĐỘNG - VINH HÃY THAY MÃ THẬT CỦA BẠN VÀO ĐÂY
+        const firebaseConfig = {
+            apiKey: "THAY_API_KEY_CỦA_BẠN",
+            authDomain: "vinhmodlag.firebaseapp.com",
+            databaseURL: "https://vinhmodlag-default-rtdb.firebaseio.com",
+            projectId: "vinhmodlag",
+            appId: "1:xxx:web:xxx"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        let isAdmin = false; let uKey = "";
+        const catalog = [
+            { id: 'acc', name: 'ACC CLONE LV 5 FF', times: [] },
+            { id: 'br', name: 'MENU BR MOD AD&PC', times: ['1d', '7d', '30d'] },
+            { id: 'lag', name: 'FAKE LAG ADR', times: ['1d', '7d', '30d', 'vv'] }
+        ];
+
+        function setAuth(m) {
+            document.getElementById('form-login').style.display = (m==='login'?'block':'none');
+            document.getElementById('form-reg').style.display = (m==='reg'?'block':'none');
+            document.getElementById('tab-login').classList.toggle('active', m==='login');
+            document.getElementById('tab-reg').classList.toggle('active', m==='reg');
+        }
+        function goReg(s) {
+            document.getElementById('reg-s1').style.display = (s===1?'block':'none');
+            document.getElementById('reg-s2').style.display = (s===2?'block':'none');
+        }
+        function formatMail(id) { return id.includes('@') ? id : id + "@vinh.store"; }
+
+        function doRegister() {
+            const id = document.getElementById('r-id').value.trim();
+            const p1 = document.getElementById('r-p1').value;
+            const p2 = document.getElementById('r-p2').value;
+            if(p1 !== p2) return alert("Mật khẩu không khớp!");
+            auth.createUserWithEmailAndPassword(formatMail(id), p1).then(() => {
+                alert("Đăng ký thành công!"); setAuth('login');
+            }).catch(e => alert("Lỗi Firebase: " + e.message));
+        }
+
+        function doLogin() {
+            const u = document.getElementById('l-user').value.trim();
+            const p = document.getElementById('l-pass').value;
+            if(u === "HoangVinh" && p === "HV0308hv") { isAdmin = true; uKey = "admin"; loadShop(); return; }
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(() => {
+                return auth.signInWithEmailAndPassword(formatMail(u), p);
+            }).catch(() => alert("Sai thông tin!"));
+        }
+
+        function doGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            auth.signInWithPopup(provider);
+        }
+
+        auth.onAuthStateChanged(user => { if(user) { uKey = user.uid; loadShop(); } });
+
+        function loadShop() {
+            document.getElementById('auth-overlay').style.display = 'none';
+            document.getElementById('main-shop').style.display = 'block';
+            if(isAdmin) document.getElementById('admin-panel').style.display = 'block';
+            db.ref('users/' + uKey + '/bal').on('value', s => {
+                document.getElementById('u-bal').innerText = (s.val() || 0).toLocaleString();
+            });
+            render();
+        }
+
+        function render() {
+            const grid = document.getElementById('product-grid');
+            const adm = document.getElementById('admin-inputs');
+            grid.innerHTML = ""; adm.innerHTML = "";
+            catalog.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `<div class="stock">Kho: <span id="stk-${item.id}">0</span></div>
+                    <h3>${item.name}</h3>
+                    <div class="time-select">${item.times.map((t, i) => `<button class="t-btn ${i===0?'active':''}" onclick="setT('${item.id}','${t}',this)">${t.toUpperCase()}</button>`).join('')}</div>
+                    <div style="font-size:22px; color:var(--primary); font-weight:bold; margin-bottom:10px;" id="prc-${item.id}">0đ</div>
+                    <button class="btn btn-main" onclick="buy('${item.id}')">MUA NGAY</button>`;
+                grid.appendChild(card);
+                if(isAdmin) {
+                    const div = document.createElement('div');
+                    div.innerHTML = `${item.name} | Kho: <input id="as-${item.id}" style="width:40px"> <button onclick="save('${item.id}')">Lưu</button>`;
+                    adm.appendChild(div);
+                }
+                db.ref('prods/' + item.id).on('value', s => {
+                    const d = s.val() || {stock:0, f:0};
+                    document.getElementById('stk-'+item.id).innerText = d.stock;
+                    document.getElementById('prc-'+id).innerText = (d[window['sel_'+item.id]||'f'] || 0) + "đ";
+                });
+            });
+        }
+        function logout() { auth.signOut().then(() => location.reload()); }
+    </script>
+</body>
+</html>
